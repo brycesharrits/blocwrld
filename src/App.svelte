@@ -1,23 +1,31 @@
 <script lang="ts">
 	import { parsePuzzle } from './lib/puzzle';
 	import { applyMove, initialState, type GameState, type Move } from './lib/engine';
+	import { solve } from './lib/solver';
+	import { referencePuzzles } from './puzzles';
 	import GameBoard from './lib/GameBoard.svelte';
 
-	const puzzle = parsePuzzle({
-		id: 'demo-1',
-		grid: ['.....D', '.....#', '.>.b.#', '######'],
-		notes: 'warm-up: climb a block and step up to the door',
+	let selectedId = $state(referencePuzzles[0].id);
+	const selectedJson = $derived(
+		referencePuzzles.find((p) => p.id === selectedId) ?? referencePuzzles[0],
+	);
+	const puzzle = $derived(parsePuzzle(selectedJson));
+	const par = $derived(solve(puzzle)?.moveCount ?? null);
+
+	let game: GameState = $state(initialState(parsePuzzle(referencePuzzles[0])));
+
+	$effect(() => {
+		selectedId;
+		game = initialState(puzzle);
 	});
 
-	let state = $state<GameState>(initialState(puzzle));
-
 	function doMove(move: Move) {
-		const next = applyMove(state, move);
-		if (next) state = next;
+		const next = applyMove(game, move);
+		if (next) game = next;
 	}
 
 	function reset() {
-		state = initialState(puzzle);
+		game = initialState(puzzle);
 	}
 
 	function onKeyDown(event: KeyboardEvent) {
@@ -59,15 +67,26 @@
 <main>
 	<header>
 		<h1>blocwrld</h1>
+		<label class="picker">
+			<span class="picker-label">puzzle</span>
+			<select bind:value={selectedId}>
+				{#each referencePuzzles as p (p.id)}
+					<option value={p.id}>
+						{p.id}{p.notes ? ` — ${p.notes}` : ''}
+					</option>
+				{/each}
+			</select>
+		</label>
 		<div class="stats">
-			<span class="moves">moves: {state.moveCount}</span>
-			{#if state.won}
+			<span class="moves">moves: {game.moveCount}</span>
+			<span class="par">par: {par ?? '?'}</span>
+			{#if game.won}
 				<span class="won">solved!</span>
 			{/if}
 		</div>
 	</header>
 
-	<GameBoard {state} />
+	<GameBoard state={game} />
 
 	<div class="controls">
 		<button type="button" aria-label="left" onclick={() => doMove('left')}>◀</button>
@@ -83,7 +102,7 @@
 
 <style>
 	main {
-		max-width: 640px;
+		max-width: 720px;
 		margin: 0 auto;
 		padding: 1.5rem 1rem;
 		text-align: center;
@@ -91,6 +110,10 @@
 
 	header {
 		margin-bottom: 1.25rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		align-items: center;
 	}
 
 	h1 {
@@ -101,17 +124,40 @@
 		color: var(--text-h);
 	}
 
+	.picker {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-family: var(--mono);
+		font-size: 0.85rem;
+	}
+
+	.picker-label {
+		color: var(--text);
+	}
+
+	.picker select {
+		font-family: var(--mono);
+		font-size: 0.85rem;
+		padding: 0.25rem 0.5rem;
+		border: 1px solid var(--border);
+		border-radius: 4px;
+		background: var(--bg);
+		color: var(--text-h);
+		max-width: 480px;
+	}
+
 	.stats {
 		display: flex;
 		gap: 1rem;
 		justify-content: center;
 		align-items: baseline;
-		margin-top: 0.5rem;
 		font-family: var(--mono);
 		font-size: 0.95rem;
 	}
 
-	.moves {
+	.moves,
+	.par {
 		color: var(--text);
 	}
 
