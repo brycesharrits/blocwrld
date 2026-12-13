@@ -1,0 +1,11 @@
+{
+	"id": "ref-003",
+	"grid": [
+		"..............D..",
+		".............####",
+		".>b..............",
+		"#################"
+	],
+	"author": "human",
+	"notes": "build a step: carry the block to the base of the wall"
+}
